@@ -1,0 +1,25 @@
+# Build artifacts
+/build/
+/dist/
+*.exe
+*.o
+*.obj
+*.pdb
+*.ilk
+
+# Local runtime config & logs
+/hydrax.ini
+*.ini.tmp
+*.log
+
+# Web UI
+/ui/node_modules/
+/ui/dist/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# IDEs
+.vscode/
+.idea/

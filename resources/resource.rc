@@ -1,0 +1,37 @@
+#include <winver.h>
+#include "resource.h"
+
+IDI_HYDRAX ICON "icon.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION     1,0,0,0
+PRODUCTVERSION  1,0,0,0
+FILEFLAGSMASK   VS_FFI_FILEFLAGSMASK
+#ifdef _DEBUG
+FILEFLAGS       VS_FF_DEBUG
+#else
+FILEFLAGS       0x0L
+#endif
+FILEOS          VOS_NT_WINDOWS32
+FILETYPE        VFT_APP
+FILESUBTYPE     VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName",      "Hydrax"
+            VALUE "FileDescription",  "Hydrax - Blox Fruits Macro"
+            VALUE "FileVersion",      "1.0.0"
+            VALUE "InternalName",     "hydrax"
+            VALUE "LegalCopyright",   "Copyright (c) 2026 Hydrax."
+            VALUE "OriginalFilename", "hydrax.exe"
+            VALUE "ProductName",      "Hydrax"
+            VALUE "ProductVersion",   "1.0.0"
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END
