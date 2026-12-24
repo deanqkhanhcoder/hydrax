@@ -3,19 +3,16 @@ import {
   AlertTriangle,
   CheckCircle2,
   LayoutDashboard,
-  ListOrdered,
-  Menu,
-  Moon,
+  PanelsTopLeft,
   MousePointer2,
   Pause,
   Play,
   Settings,
-  ShieldAlert,
-  Sun,
+  OctagonX,
   X,
   Zap,
 } from 'lucide-react';
-import type { HydraxConfig, LiveTelemetry, TabId, Theme, Lang } from './types';
+import type { HydraxConfig, LiveTelemetry, TabId } from './types';
 import { DEFAULT_TELEMETRY } from './types';
 import { getDict } from './i18n';
 import { formatKeyLabel } from './keys';
@@ -47,7 +44,7 @@ function resolveSessionToken(): string {
 const FALLBACK_CONFIG: HydraxConfig = {
   allowAnyWindow: false,
   theme: 'light',
-  lang: 'vi',
+  lang: 'en',
   activeComboId: 'default-blox',
   hotkeys: {
     lockRmb: 'F1',
@@ -64,7 +61,6 @@ const FALLBACK_CONFIG: HydraxConfig = {
 export default function App() {
   const [authToken] = useState<string>(resolveSessionToken);
   const [activeTab, setActiveTab] = useState<TabId>('overview');
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [connected, setConnected] = useState(false);
   const [config, setConfig] = useState<HydraxConfig>(FALLBACK_CONFIG);
   const [telemetry, setTelemetry] = useState<LiveTelemetry>(DEFAULT_TELEMETRY);
@@ -79,18 +75,8 @@ export default function App() {
 
   useEffect(() => {
     configRef.current = config;
-    document.documentElement.classList.toggle('dark', config.theme === 'dark');
     document.documentElement.lang = config.lang;
   }, [config]);
-
-  useEffect(() => {
-    if (!mobileMenuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileMenuOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mobileMenuOpen]);
 
   const showToast = (msg: string, kind: 'ok' | 'err' = 'ok') => {
     setToast({ msg, kind });
@@ -253,7 +239,6 @@ export default function App() {
 
   const navigate = (tab: TabId) => {
     setActiveTab(tab);
-    setMobileMenuOpen(false);
   };
 
   const t = getDict(config.lang);
@@ -271,149 +256,47 @@ export default function App() {
     {
       id: 'combo',
       label: t.navCombo,
-      icon: ListOrdered,
+      icon: PanelsTopLeft,
       badge: telemetry.recording ? 'REC' : telemetry.comboRunning ? 'RUN' : undefined,
     },
     { id: 'settings', label: t.navSettings, icon: Settings },
   ];
 
-  const pageTitles: Record<TabId, string> = {
-    overview: t.navOverview,
-    lock: t.navLock,
-    spam: t.navSpam,
-    combo: t.navCombo,
-    settings: t.navSettings,
-  };
-
   return (
     <div className="shell">
-      {/* Desktop Left Sidebar */}
-      <aside className="sidebar">
-        <button
-          type="button"
-          onClick={() => navigate('overview')}
-          className="flex items-center gap-2.5 rounded-xl px-2 py-1.5 text-left hover:bg-[var(--soft)] transition-colors"
-        >
-          <img src="/hydrax.png" width={30} height={30} alt="" className="rounded-lg shrink-0" />
-          <div className="min-w-0">
-            <div className="text-[15px] font-semibold tracking-tight text-[var(--ink)] leading-tight">Hydrax</div>
-            <div className="text-[11px] text-[var(--muted)] leading-tight">{t.brandSub}</div>
-          </div>
+      <nav className="sidebar" aria-label="Hydrax">
+        <button className="brand" aria-label="Hydrax" onClick={() => navigate('overview')}>
+          <img src="/hydrax.png" alt="" width={30} height={30} />
         </button>
-
-        <nav aria-label="Navigation" className="flex flex-col gap-0.5 flex-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={active ? 'page' : undefined}
-                onClick={() => navigate(item.id)}
-                className={`nav-item ${active ? 'is-active' : ''}`}
-              >
-                <Icon size={16} strokeWidth={active ? 1.5 : 1.15} />
-                <span className="flex-1 truncate">{item.label}</span>
-                {item.badge && (
-                  <span
-                    className={`font-mono text-[10px] font-medium px-1.5 py-0.5 rounded-full ${
-                      item.badge === 'REC' ? 'nav-badge-rec' : 'nav-badge-ok'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </nav>
-
-        <div className="space-y-1.5 pt-3 border-t border-[var(--line)]">
-          <button
-            type="button"
-            disabled={!connected}
-            onClick={togglePaused}
-            className={`w-full rounded-lg px-3 py-2 text-[13px] inline-flex items-center justify-center gap-1.5 ${
-              telemetry.paused ? 'btn-primary' : 'btn-soft'
-            }`}
-          >
-            {telemetry.paused ? <Play size={14} strokeWidth={1.5} /> : <Pause size={14} strokeWidth={1.5} />}
-            <span>{telemetry.paused ? t.resume : t.pauseAll}</span>
+        {navItems.map(({id, label, icon: Icon, badge}) => (
+          <button key={id} aria-label={label} aria-current={activeTab === id ? 'page' : undefined}
+            className="nav-item" onClick={() => navigate(id)}>
+            <Icon size={19} strokeWidth={1.7} />
+            {badge && <i className={badge === 'REC' ? 'rec-dot bg-[var(--danger)]' : 'bg-[var(--ok)]'} />}
+            <span className="tip-card">{label}</span>
           </button>
-
-          <button
-            type="button"
-            disabled={!connected}
-            onClick={() => sendStateAction('emergency_stop')}
-            className="btn-danger-soft w-full rounded-lg px-3 py-2 text-[13px] inline-flex items-center justify-center gap-1.5"
-          >
-            <ShieldAlert size={14} strokeWidth={1.5} />
-            <span>
-              {t.stopLabel}
-              {config.hotkeys.emergencyStop ? ` (${formatKeyLabel(config.hotkeys.emergencyStop)})` : ''}
-            </span>
-          </button>
-        </div>
-      </aside>
-
-      {/* Main Workspace */}
-      <div className="workspace">
+        ))}
+      </nav>
+      <div className="min-w-0">
         <header className="topbar">
-          <div className="flex items-center gap-2.5 min-w-0">
-            {/* Mobile menu trigger */}
-            <button
-              type="button"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label={t.menu}
-              className="btn-soft md:hidden h-8 w-8 rounded-lg inline-flex items-center justify-center shrink-0"
-            >
-              <Menu size={16} strokeWidth={1.4} />
-            </button>
-            <h1 className="text-[16px] font-semibold tracking-tight text-[var(--ink)] truncate">
-              {pageTitles[activeTab]}
-            </h1>
-          </div>
-
-          <div className="flex items-center gap-1.5 min-w-0 justify-end">
-            {config.allowAnyWindow && (
-              <span className="chip chip-warn" title={t.testModeTip}>
-                <AlertTriangle size={12} strokeWidth={1.6} />
-                {t.testMode}
-              </span>
-            )}
-            <span className={`chip mobile-target-chip ${telemetry.targetActive ? 'chip-ok' : 'chip-neutral'}`}>
-              <span
-                className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                  telemetry.targetActive ? 'bg-[var(--ok)]' : 'bg-[var(--muted)]'
-                }`}
-                aria-hidden="true"
-              />
-              <span className="truncate">
-                {telemetry.targetActive ? telemetry.targetName || t.robloxFocused : t.robloxWaiting}
-              </span>
-            </span>
-
-            <button
-              type="button"
-              onClick={() => updateConfig({ ...config, lang: (config.lang === 'vi' ? 'en' : 'vi') as Lang })}
-              className="btn-soft h-8 rounded-lg px-2.5 text-[12px] font-mono"
-            >
-              {config.lang.toUpperCase()}
-            </button>
-
-            <button
-              type="button"
-              aria-label={t.themeLabel}
-              onClick={() => updateConfig({ ...config, theme: (config.theme === 'light' ? 'dark' : 'light') as Theme })}
-              className="btn-soft h-8 w-8 rounded-lg inline-flex items-center justify-center"
-            >
-              {config.theme === 'dark' ? <Sun size={15} strokeWidth={1.4} /> : <Moon size={15} strokeWidth={1.4} />}
-            </button>
-          </div>
+          <strong className="text-[15px] tracking-tight">Hydrax</strong>
+          {connected && (config.allowAnyWindow ?
+            <span className="chip chip-warn" title={t.testModeTip}><AlertTriangle size={13}/>{t.testMode}</span> :
+            <span className="target" data-active={telemetry.targetActive}>
+              {telemetry.targetActive ? t.robloxFocused : t.robloxWaiting}
+            </span>)}
+          <button disabled={!connected} onClick={togglePaused}
+            className={telemetry.paused ? 'btn-primary ml-auto' : 'btn-soft ml-auto'}>
+            {telemetry.paused ? <Play size={14}/> : <Pause size={14}/>}
+            {telemetry.paused ? t.resume : t.pauseAll}
+          </button>
+          <button disabled={!connected} className="btn-danger-soft" onClick={() => sendStateAction('emergency_stop')}>
+            <OctagonX size={15}/>{t.stopLabel}
+            {config.hotkeys.emergencyStop && <kbd>{formatKeyLabel(config.hotkeys.emergencyStop)}</kbd>}
+          </button>
         </header>
-
-        <main className={`content ${isWide ? 'content-wide' : 'content-narrow'}`}>
+        <main key={activeTab} className={isWide ? 'content' : 'content content-narrow'}>
+          <h1>{navItems.find(item => item.id === activeTab)?.label}</h1>
           {/* Single page-level error banner when daemon is unreachable */}
           {!connected && (
             <div className="offline-banner rounded-xl px-4 py-2.5 text-[13px] font-medium inline-flex items-center gap-2">
@@ -458,6 +341,7 @@ export default function App() {
           )}
           {activeTab === 'combo' && (
             <ComboBuilderPage
+              key={config.activeComboId}
               config={config}
               telemetry={telemetry}
               lang={config.lang}
@@ -484,74 +368,6 @@ export default function App() {
           )}
         </main>
       </div>
-
-      {/* Phone Navigation Grid Overlay (3 columns, icon over label) */}
-      {mobileMenuOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-black/40 p-4 flex items-start justify-center md:hidden"
-          onClick={() => setMobileMenuOpen(false)}
-        >
-          <div
-            className="panel w-full max-w-sm p-4 space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <img src="/hydrax.png" width={24} height={24} alt="" className="rounded-md" />
-                <span className="font-semibold text-[var(--ink)]">Hydrax</span>
-              </div>
-              <button
-                type="button"
-                aria-label={t.close}
-                onClick={() => setMobileMenuOpen(false)}
-                className="btn-quiet h-8 w-8 rounded-lg inline-flex items-center justify-center"
-              >
-                <X size={16} strokeWidth={1.5} />
-              </button>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              {navItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigate(item.id)}
-                    className={`profile-pill flex flex-col items-center justify-center gap-1.5 rounded-xl border border-[var(--line)] p-3 text-[12px] font-medium ${
-                      active ? 'is-selected' : 'bg-[var(--soft)]'
-                    }`}
-                  >
-                    <Icon size={18} strokeWidth={1.4} />
-                    <span>{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <div className="grid grid-cols-2 gap-2 pt-2 border-t border-[var(--line)]">
-              <button
-                type="button"
-                disabled={!connected}
-                onClick={() => { togglePaused(); setMobileMenuOpen(false); }}
-                className={`rounded-lg px-3 py-2 text-[12px] inline-flex items-center justify-center gap-1.5 ${
-                  telemetry.paused ? 'btn-primary' : 'btn-soft'
-                }`}
-              >
-                {telemetry.paused ? <Play size={13} /> : <Pause size={13} />}
-                {telemetry.paused ? t.resume : t.pauseAll}
-              </button>
-              <button
-                type="button"
-                disabled={!connected}
-                onClick={() => { sendStateAction('emergency_stop'); setMobileMenuOpen(false); }}
-                className="btn-danger-soft rounded-lg px-3 py-2 text-[12px] inline-flex items-center justify-center gap-1.5"
-              >
-                <ShieldAlert size={13} /> {t.stopLabel}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* One-line toast */}
       {toast && (

@@ -86,20 +86,6 @@ export function LockMousePage({
           />
         </div>
       </section>
-
-      {/* State key legend (wordless) */}
-      <section className="panel grid grid-cols-3 divide-x divide-[var(--line)]">
-        {[
-          { kind: 'off' as const, chip: t.statusOff, label: t.lockStateOffDesc },
-          { kind: 'wait' as const, chip: t.statusWait, label: t.lockStateWaitDesc },
-          { kind: 'lock' as const, chip: t.statusLock, label: t.lockStateLockDesc },
-        ].map((st) => (
-          <div key={st.kind} className="px-4 py-3.5 flex flex-col gap-1.5">
-            <StatusChip kind={st.kind} label={st.chip} />
-            <span className="text-[12px] text-[var(--muted)]">{st.label}</span>
-          </div>
-        ))}
-      </section>
     </div>
   );
 }

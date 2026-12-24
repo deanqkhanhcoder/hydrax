@@ -71,7 +71,7 @@ struct SpamConfig {
 struct HydraxConfig {
     bool allowAnyWindow = false;
     std::string theme = "light"; // "light" | "dark"
-    std::string lang = "vi";     // "vi" | "en"
+    std::string lang = "en";     // "vi" | "en"
     std::string activeComboId = "default-blox";
     HotkeyConfig hotkeys;
     LockMouseConfig lockMouse;

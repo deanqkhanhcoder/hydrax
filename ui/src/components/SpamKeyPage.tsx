@@ -104,7 +104,7 @@ export function SpamKeyPage({
               onChange={(e) =>
                 onUpdate({ ...config, spam: { ...config.spam, downMs: clampMs(e.target.value, 5) } })
               }
-              className="input-clean w-full font-mono tnum"
+              className="input-clean w-full tnum"
             />
           </label>
 
@@ -119,7 +119,7 @@ export function SpamKeyPage({
               onChange={(e) =>
                 onUpdate({ ...config, spam: { ...config.spam, upMs: clampMs(e.target.value, 5) } })
               }
-              className="input-clean w-full font-mono tnum"
+              className="input-clean w-full tnum"
             />
           </label>
 
@@ -128,7 +128,7 @@ export function SpamKeyPage({
             title={t.cpsTip(config.spam.downMs, config.spam.upMs, cps)}
           >
             <span className="text-[12px] text-[var(--muted)]">{t.spamRate}</span>
-            <span className="tnum font-mono text-[18px] font-semibold text-[var(--ink)]">
+            <span className="tnum text-[18px] font-semibold text-[var(--ink)]">
               {t.cpsUnit(cps)}
             </span>
           </div>

@@ -1,10 +1,9 @@
 import { useState } from 'react';
 import {
-  ArrowDown,
-  ArrowUp,
+  ArrowRight,
+  ArrowLeft,
   CircleDot,
   Copy,
-  GripVertical,
   Keyboard,
   Play,
   Plus,
@@ -17,7 +16,6 @@ import {
   COMMON_KEYS,
   computeComboTotalMs,
   formatKeyLabel,
-  formatMsExact,
   formatShare,
   stepEffectiveMs,
 } from '../keys';
@@ -58,14 +56,17 @@ export function ComboBuilderPage({
   onRunCombo,
 }: ComboBuilderPageProps) {
   const t = getDict(lang);
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-  const [overIdx, setOverIdx] = useState<number | null>(null);
-
+  const [selection, setSelection] = useState(0);
   const active = config.combos.find((c) => c.id === config.activeComboId) ?? config.combos[0];
   if (!active) return null;
 
   const totalMs = computeComboTotalMs(active);
-  const savedMs = computeComboTotalMs(active, true);
+  const idx = Math.min(selection, active.steps.length - 1);
+  const step = active.steps[idx];
+  const isLast = idx === active.steps.length - 1;
+  const isWait = step?.type === 'wait';
+  const capId = `step:${active.id}:${idx}`;
+  const isCapturing = capturingTarget === capId;
   const isRunningActive = telemetry.comboRunning && telemetry.activeComboId === active.id;
 
   const replaceCombo = (updated: ComboProfile, toast?: string) => {
@@ -113,6 +114,7 @@ export function ComboBuilderPage({
   };
 
   const addStep = () => {
+    setSelection(active.steps.length);
     const nextStep: ComboStep = {
       type: 'key',
       key: 'c',
@@ -124,17 +126,20 @@ export function ComboBuilderPage({
 
   const duplicateStep = (idx: number) => {
     const steps = [...active.steps];
+    setSelection(idx + 1);
     steps.splice(idx + 1, 0, { ...steps[idx] });
     replaceCombo({ ...active, steps });
   };
 
   const removeStep = (idx: number) => {
+    setSelection(Math.max(0, idx - 1));
     replaceCombo({ ...active, steps: active.steps.filter((_, i) => i !== idx) });
   };
 
   const moveStep = (from: number, to: number) => {
     if (from === to || to < 0 || to >= active.steps.length) return;
     const steps = [...active.steps];
+    setSelection(to);
     const [moved] = steps.splice(from, 1);
     steps.splice(to, 0, moved);
     replaceCombo({ ...active, steps });
@@ -179,7 +184,7 @@ export function ComboBuilderPage({
                   }`}
                 >
                   <span className="truncate max-w-[180px]">{c.name}</span>
-                  <span className="tnum font-mono text-[11px] text-[var(--muted)]">{c.steps.length}</span>
+                  <span className="tnum text-[11px] text-[var(--muted)]">{c.steps.length}</span>
                 </button>
               );
             })}
@@ -274,7 +279,7 @@ export function ComboBuilderPage({
                 >
                   <CircleDot size={14} strokeWidth={1.5} className="text-[var(--danger)]" />
                   <span>{t.recordStart}</span>
-                  <span className="font-mono text-[11px] text-[var(--muted)]">
+                  <span className="text-[11px] text-[var(--muted)]">
                     {formatKeyLabel(config.hotkeys.recordCombo)}
                   </span>
                 </button>
@@ -284,7 +289,7 @@ export function ComboBuilderPage({
 
             <button
               type="button"
-              disabled={!connected || telemetry.paused || active.steps.length === 0 || telemetry.comboRunning}
+              disabled={!connected || telemetry.paused || active.steps.length === 0 || telemetry.comboRunning || telemetry.recording}
               onClick={onRunCombo}
               className="btn-primary rounded-lg px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5"
             >
@@ -299,9 +304,10 @@ export function ComboBuilderPage({
         profile={active}
         running={isRunningActive}
         activeStepIndex={telemetry.comboStepIndex}
-        title={active.name}
-        emptyLabel={t.noSteps}
-        savedLabel={t.vsSaved(savedMs)}
+        lang={lang}
+        selected={idx}
+        onSelect={setSelection}
+        onMove={connected && !capturingTarget ? moveStep : undefined}
         action={
           <button
             type="button"
@@ -313,6 +319,141 @@ export function ComboBuilderPage({
           </button>
         }
       />
+
+      {step && (
+        <section className="panel inspector">
+          <span className="inline-flex items-center gap-1 font-medium">
+            #{idx + 1}<InfoTip text={t.reorderTip} />
+          </span>
+          <select
+            aria-label={t.colType}
+            disabled={!connected}
+            value={step.type}
+            onChange={(e) => {
+              const type = e.target.value as StepType;
+              updateStep(idx, {
+                type,
+                key: type === 'key' ? step.key || 'c' : '',
+                holdMs: type === 'wait' ? 0 : step.holdMs || active.defaultHoldMs,
+              });
+            }}
+            className="input-clean"
+          >
+            <option value="key">{t.typeKey}</option>
+            <option value="lmb">{t.typeLmb}</option>
+            <option value="rmb">{t.typeRmb}</option>
+            <option value="wait">{t.typeWait}</option>
+          </select>
+
+          {step.type === 'key' ? (
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                list="hydrax-common-keys"
+                aria-label={t.colKey}
+                disabled={!connected}
+                value={step.key}
+                onChange={(e) => updateStep(idx, { key: e.target.value.trim() })}
+                className="input-clean w-24"
+              />
+              <button
+                type="button"
+                disabled={!connected}
+                onClick={() => (isCapturing ? onCancelCapture() : onStartCapture(capId, 'key'))}
+                className={`inline-flex h-[31px] items-center gap-1 rounded-lg border px-2.5 text-[12px] font-medium transition-colors ${
+                  isCapturing
+                    ? 'capture-active'
+                    : 'border-[var(--line-strong)] bg-[var(--card)] text-[var(--ink-2)] hover:bg-[var(--soft)]'
+                }`}
+              >
+                <Keyboard size={13} strokeWidth={1.4} />
+                <span>{isCapturing ? '...' : t.bindKey}</span>
+              </button>
+            </div>
+          ) : (
+            <span className="text-[12px] text-[var(--muted)] px-1">
+              {step.type === 'lmb' ? 'LMB' : step.type === 'rmb' ? 'RMB' : '—'}
+            </span>
+          )}
+
+          <label>{t.colHold}
+            <input
+              type="number"
+              min={0}
+              max={60000}
+              disabled={!connected || isWait || active.overrideAll}
+              value={isWait ? 0 : active.overrideAll ? active.defaultHoldMs : step.holdMs}
+              title={active.overrideAll && !isWait ? t.preservedTip(step.holdMs) : t.colHold}
+              onChange={(e) => updateStep(idx, { holdMs: clampMs(e.target.value, 50) })}
+              className="input-clean w-24 text-right tnum"
+            />
+          </label>
+          {isLast && !isWait ? (
+            <span className="text-right text-[12px] text-[var(--muted)] px-2">{t.endStep}</span>
+          ) : (
+            <label>{t.colDelay}
+              <input
+                type="number"
+                min={0}
+                max={60000}
+                disabled={!connected || active.overrideAll}
+                value={active.overrideAll ? active.defaultDelayMs : step.delayMs}
+                title={active.overrideAll ? t.preservedTip(step.delayMs) : t.colDelay}
+                onChange={(e) => updateStep(idx, { delayMs: clampMs(e.target.value, 100) })}
+                className="input-clean w-24 text-right tnum"
+              />
+            </label>
+          )}
+
+          <span className="hidden md:block text-right tnum text-[12px] text-[var(--muted)]">
+            {formatShare(stepEffectiveMs(active, step, idx).total, totalMs)}
+          </span>
+
+          <div className="flex items-center justify-end gap-0.5">
+            <button
+              type="button"
+              disabled={!connected || !!capturingTarget || idx === 0}
+              onClick={() => moveStep(idx, idx - 1)}
+              aria-label={t.moveLeft}
+              title={t.moveLeft}
+              className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center"
+            >
+              <ArrowLeft size={14} strokeWidth={1.4} />
+            </button>
+            <button
+              type="button"
+              disabled={!connected || !!capturingTarget || isLast}
+              onClick={() => moveStep(idx, idx + 1)}
+              aria-label={t.moveRight}
+              title={t.moveRight}
+              className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center"
+            >
+              <ArrowRight size={14} strokeWidth={1.4} />
+            </button>
+            <button
+              type="button"
+              disabled={!connected || active.steps.length >= 128}
+              onClick={() => duplicateStep(idx)}
+              aria-label={t.duplicate}
+              title={t.duplicate}
+              className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center"
+            >
+              <Copy size={13} strokeWidth={1.4} />
+            </button>
+            <button
+              type="button"
+              disabled={!connected}
+              onClick={() => removeStep(idx)}
+              aria-label={t.remove}
+              title={t.remove}
+              className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center hover:text-[var(--danger)]"
+            >
+              <Trash2 size={13} strokeWidth={1.4} />
+            </button>
+          </div>
+
+        </section>
+      )}
 
       {/* Block Defaults strip */}
       <section className="panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
@@ -327,7 +468,7 @@ export function ComboBuilderPage({
               disabled={!connected}
               value={active.defaultHoldMs}
               onChange={(e) => replaceCombo({ ...active, defaultHoldMs: clampMs(e.target.value, 50) })}
-              className="input-clean w-20 font-mono tnum"
+              className="input-clean w-20 tnum"
             />
           </label>
           <label className="inline-flex items-center gap-2 text-[12px] text-[var(--muted)]">
@@ -339,7 +480,7 @@ export function ComboBuilderPage({
               disabled={!connected}
               value={active.defaultDelayMs}
               onChange={(e) => replaceCombo({ ...active, defaultDelayMs: clampMs(e.target.value, 100) })}
-              className="input-clean w-20 font-mono tnum"
+              className="input-clean w-20 tnum"
             />
           </label>
           <button
@@ -362,224 +503,6 @@ export function ComboBuilderPage({
             onChange={(overrideAll) => replaceCombo({ ...active, overrideAll })}
           />
         </div>
-      </section>
-
-      {/* Hairline-divided Steps Table with 3px bottom share track */}
-      <section className="panel overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[var(--line)] px-5 py-3">
-          <div className="inline-flex items-center gap-1.5">
-            <span className="text-[13px] font-medium text-[var(--ink)]">{t.stepsUnit(active.steps.length)}</span>
-            <InfoTip text={t.reorderTip} />
-          </div>
-          <span className="tnum font-mono text-[12px] text-[var(--muted)]">{formatMsExact(totalMs)}</span>
-        </div>
-
-        {active.steps.length === 0 ? (
-          <div className="px-5 py-10 text-center space-y-3">
-            <div className="text-[13px] text-[var(--muted)]">{t.noSteps}</div>
-            <button
-              type="button"
-              disabled={!connected}
-              onClick={addStep}
-              className="btn-primary rounded-lg px-3.5 py-2 text-[13px] inline-flex items-center gap-1.5"
-            >
-              <Plus size={14} strokeWidth={1.6} /> {t.addStep}
-            </button>
-          </div>
-        ) : (
-          <div>
-            {/* Table head */}
-            <div className="hidden md:grid grid-cols-[24px_32px_104px_1fr_92px_104px_56px_112px] items-center gap-2 border-b border-[var(--line)] px-3 py-2 text-[12px] text-[var(--muted)]">
-              <span />
-              <span>{t.colOrder}</span>
-              <span>{t.colType}</span>
-              <span>{t.colKey}</span>
-              <span className="text-right">{t.colHold}</span>
-              <span className="text-right">{t.colDelay}</span>
-              <span className="text-right">%</span>
-              <span />
-            </div>
-
-            {active.steps.map((step, idx) => {
-              const isLast = idx === active.steps.length - 1;
-              const isWait = step.type === 'wait';
-              const eff = stepEffectiveMs(active, step, idx);
-              const sharePct = totalMs > 0 ? Math.min(100, (eff.total / totalMs) * 100) : 0;
-              const isStepRunning = isRunningActive && telemetry.comboStepIndex === idx;
-              const capId = `step:${active.id}:${idx}`;
-              const isCapturing = capturingTarget === capId;
-
-              return (
-                <div
-                  key={idx}
-                  draggable={connected}
-                  onDragStart={() => setDragIdx(idx)}
-                  onDragOver={(e) => {
-                    e.preventDefault();
-                    if (overIdx !== idx) setOverIdx(idx);
-                  }}
-                  onDragLeave={() => {
-                    if (overIdx === idx) setOverIdx(null);
-                  }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    if (dragIdx !== null && dragIdx !== idx) moveStep(dragIdx, idx);
-                    setDragIdx(null);
-                    setOverIdx(null);
-                  }}
-                  onDragEnd={() => {
-                    setDragIdx(null);
-                    setOverIdx(null);
-                  }}
-                  className={`step-row grid grid-cols-1 md:grid-cols-[24px_32px_104px_1fr_92px_104px_56px_112px] items-center gap-2 ${
-                    isStepRunning ? 'is-running' : ''
-                  } ${dragIdx === idx ? 'is-dragging' : ''} ${overIdx === idx && dragIdx !== idx ? 'is-drag-over' : ''}`}
-                >
-                  <div className="hidden md:flex items-center justify-center text-[var(--muted)] cursor-grab active:cursor-grabbing">
-                    <GripVertical size={15} strokeWidth={1.3} />
-                  </div>
-
-                  <span
-                    className={`tnum font-mono text-[12px] ${
-                      isStepRunning ? 'font-semibold text-[var(--accent)]' : 'text-[var(--muted)]'
-                    }`}
-                  >
-                    {idx + 1}
-                  </span>
-
-                  <select
-                    aria-label={t.colType}
-                    disabled={!connected}
-                    value={step.type}
-                    onChange={(e) => {
-                      const type = e.target.value as StepType;
-                      updateStep(idx, {
-                        type,
-                        key: type === 'key' ? step.key || 'c' : '',
-                        holdMs: type === 'wait' ? 0 : step.holdMs || active.defaultHoldMs,
-                      });
-                    }}
-                    className="input-clean w-full"
-                  >
-                    <option value="key">{t.typeKey}</option>
-                    <option value="lmb">{t.typeLmb}</option>
-                    <option value="rmb">{t.typeRmb}</option>
-                    <option value="wait">{t.typeWait}</option>
-                  </select>
-
-                  {step.type === 'key' ? (
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        type="text"
-                        list="hydrax-common-keys"
-                        aria-label={t.colKey}
-                        disabled={!connected}
-                        value={step.key}
-                        onChange={(e) => updateStep(idx, { key: e.target.value.trim() })}
-                        className="input-clean w-24 font-mono"
-                      />
-                      <button
-                        type="button"
-                        disabled={!connected}
-                        onClick={() => (isCapturing ? onCancelCapture() : onStartCapture(capId, 'key'))}
-                        className={`inline-flex h-[31px] items-center gap-1 rounded-lg border px-2.5 text-[12px] font-medium transition-colors ${
-                          isCapturing
-                            ? 'capture-active'
-                            : 'border-[var(--line-strong)] bg-[var(--card)] text-[var(--ink-2)] hover:bg-[var(--soft)]'
-                        }`}
-                      >
-                        <Keyboard size={13} strokeWidth={1.4} />
-                        <span>{isCapturing ? '...' : t.bindKey}</span>
-                      </button>
-                    </div>
-                  ) : (
-                    <span className="font-mono text-[12px] text-[var(--muted)] px-1">
-                      {step.type === 'lmb' ? 'LMB' : step.type === 'rmb' ? 'RMB' : '—'}
-                    </span>
-                  )}
-
-                  <input
-                    type="number"
-                    min={0}
-                    max={60000}
-                    disabled={!connected || isWait || active.overrideAll}
-                    value={isWait ? 0 : active.overrideAll ? active.defaultHoldMs : step.holdMs}
-                    title={active.overrideAll && !isWait ? t.preservedTip(step.holdMs) : t.colHold}
-                    onChange={(e) => updateStep(idx, { holdMs: clampMs(e.target.value, 50) })}
-                    className="input-clean w-full text-right font-mono tnum"
-                  />
-
-                  {isLast && !isWait ? (
-                    <span className="text-right text-[12px] text-[var(--muted)] px-2">{t.endStep}</span>
-                  ) : (
-                    <input
-                      type="number"
-                      min={0}
-                      max={60000}
-                      disabled={!connected || active.overrideAll}
-                      value={active.overrideAll ? active.defaultDelayMs : step.delayMs}
-                      title={active.overrideAll ? t.preservedTip(step.delayMs) : t.colDelay}
-                      onChange={(e) => updateStep(idx, { delayMs: clampMs(e.target.value, 100) })}
-                      className="input-clean w-full text-right font-mono tnum"
-                    />
-                  )}
-
-                  <span className="hidden md:block text-right font-mono tnum text-[12px] text-[var(--muted)]">
-                    {formatShare(eff.total, totalMs)}
-                  </span>
-
-                  <div className="flex items-center justify-end gap-0.5">
-                    <button
-                      type="button"
-                      disabled={!connected || idx === 0}
-                      onClick={() => moveStep(idx, idx - 1)}
-                      aria-label={t.moveUp}
-                      title={t.moveUp}
-                      className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center"
-                    >
-                      <ArrowUp size={14} strokeWidth={1.4} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!connected || isLast}
-                      onClick={() => moveStep(idx, idx + 1)}
-                      aria-label={t.moveDown}
-                      title={t.moveDown}
-                      className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center"
-                    >
-                      <ArrowDown size={14} strokeWidth={1.4} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!connected || active.steps.length >= 128}
-                      onClick={() => duplicateStep(idx)}
-                      aria-label={t.duplicate}
-                      title={t.duplicate}
-                      className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center"
-                    >
-                      <Copy size={13} strokeWidth={1.4} />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={!connected}
-                      onClick={() => removeStep(idx)}
-                      aria-label={t.remove}
-                      title={t.remove}
-                      className="btn-quiet h-7 w-7 rounded-md inline-flex items-center justify-center hover:text-[var(--danger)]"
-                    >
-                      <Trash2 size={13} strokeWidth={1.4} />
-                    </button>
-                  </div>
-
-                  {/* 3px share bar along the row bottom */}
-                  <div className="step-share-track" aria-hidden="true">
-                    <div className="step-share-fill" style={{ width: `${sharePct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </section>
     </div>
   );

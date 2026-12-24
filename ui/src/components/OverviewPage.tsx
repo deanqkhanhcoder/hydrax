@@ -1,13 +1,7 @@
-import { Clock, ListOrdered, MousePointer2, Play, Power, ShieldAlert, Zap } from 'lucide-react';
+import { ChevronRight, MousePointer2, PanelsTopLeft, Play, Power, Zap } from 'lucide-react';
 import type { HydraxConfig, LiveTelemetry, Lang, TabId } from '../types';
 import { getDict } from '../i18n';
-import {
-  computeComboTotalMs,
-  formatCps,
-  formatDurationCompact,
-  formatKeyLabel,
-  formatMsExact,
-} from '../keys';
+import { formatCps, formatKeyLabel } from '../keys';
 import { StatusChip } from './Controls';
 import { TimelineBar } from './TimelineBar';
 
@@ -30,228 +24,56 @@ export function OverviewPage({
 }: OverviewPageProps) {
   const t = getDict(lang);
   const activeCombo = config.combos.find((c) => c.id === config.activeComboId) ?? config.combos[0];
-  const totalMs = activeCombo ? computeComboTotalMs(activeCombo) : 0;
-  const savedMs = activeCombo ? computeComboTotalMs(activeCombo, true) : 0;
-  const cps = formatCps(config.spam.downMs, config.spam.upMs);
-
-  const lockKind =
-    telemetry.lockState === 'lock' ? 'lock' : telemetry.lockState === 'wait' ? 'wait' : 'off';
-  const lockLabel =
-    telemetry.lockState === 'lock' ? t.statusLock : telemetry.lockState === 'wait' ? t.statusWait : t.statusOff;
+  const { lockState, spamActive, comboRunning, recording } = telemetry;
+  const rows = [
+    {
+      id: 'lock', icon: MousePointer2, label: t.navLock, key: config.hotkeys.lockRmb,
+      detail: 'RMB', enabled: config.lockMouse.enabled, kind: lockState,
+      status: lockState === 'lock' ? t.statusLock : lockState === 'wait' ? t.statusWait : t.statusOff,
+      action: 'toggle_lock',
+    },
+    {
+      id: 'spam', icon: Zap, label: t.navSpam, key: config.hotkeys.spamKey,
+      detail: `${formatKeyLabel(config.spam.key)} · ${t.cpsUnit(formatCps(config.spam.downMs, config.spam.upMs))}`,
+      enabled: config.spam.enabled, kind: spamActive ? 'spam' : 'off',
+      status: spamActive ? t.statusSpam : t.statusOff, action: 'toggle_spam',
+    },
+    {
+      id: 'combo', icon: PanelsTopLeft, label: t.navCombo, key: config.hotkeys.combo,
+      detail: activeCombo?.name, enabled: !!activeCombo?.steps.length,
+      kind: recording ? 'rec' : comboRunning ? 'run' : 'off',
+      status: recording ? t.statusRec : comboRunning ? `${telemetry.comboStepIndex + 1}/${telemetry.comboStepCount}` : t.statusOff,
+      action: 'run_combo',
+    },
+  ] as const;
 
   return (
-    <div className="space-y-4">
-      {/* KPI strip: single panel with hairline dividers, action beside each number */}
-      <section className="panel kpi-strip" aria-label={t.navOverview}>
-        {/* Lock RMB */}
-        <div className="kpi-cell">
-          <div className={`kpi-inner ${telemetry.lockState !== 'off' ? 'is-selected' : ''}`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-2)]">
-                <span className="icon-tile"><MousePointer2 size={14} strokeWidth={1.4} /></span>
-                {t.kpiLock}
-              </span>
-              <StatusChip kind={lockKind} label={lockLabel} />
-            </div>
-            <div className="flex items-baseline justify-between gap-2">
-              <span className="tnum text-[26px] font-semibold tracking-[-.03em] text-[var(--ink)]">
-                {formatKeyLabel(config.hotkeys.lockRmb)}
-              </span>
-              <span className="text-[12px] text-[var(--muted)]">
-                {config.lockMouse.enabled ? t.on : t.off}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!connected || telemetry.paused || !config.lockMouse.enabled}
-                onClick={() => onAction('toggle_lock')}
-                className="btn-soft flex-1 rounded-lg px-2.5 py-1.5 text-[12px] inline-flex items-center justify-center gap-1.5"
-              >
-                <Power size={13} strokeWidth={1.5} /> {t.toggle}
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('lock')}
-                className="btn-quiet rounded-lg px-2 py-1.5 text-[12px]"
-              >
-                {t.edit}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Spam */}
-        <div className="kpi-cell">
-          <div className={`kpi-inner ${telemetry.spamActive ? 'is-selected' : ''}`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-2)]">
-                <span className="icon-tile"><Zap size={14} strokeWidth={1.4} /></span>
-                {t.kpiSpam}
-              </span>
-              <StatusChip
-                kind={telemetry.spamActive ? 'spam' : 'off'}
-                label={telemetry.spamActive ? t.statusSpam : t.statusOff}
-              />
-            </div>
-            <div
-              className="flex items-baseline justify-between gap-2"
-              title={t.cpsTip(config.spam.downMs, config.spam.upMs, cps)}
-            >
-              <span className="tnum text-[26px] font-semibold tracking-[-.03em] text-[var(--ink)]">
-                {formatKeyLabel(config.spam.key)}
-              </span>
-              <span className="tnum text-[12px] text-[var(--muted)]">
-                {formatKeyLabel(config.hotkeys.spamKey)} · {t.cpsUnit(cps)}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!connected || telemetry.paused || !config.spam.enabled}
-                onClick={() => onAction('toggle_spam')}
-                className="btn-soft flex-1 rounded-lg px-2.5 py-1.5 text-[12px] inline-flex items-center justify-center gap-1.5"
-              >
-                <Power size={13} strokeWidth={1.5} /> {t.toggle}
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('spam')}
-                className="btn-quiet rounded-lg px-2 py-1.5 text-[12px]"
-              >
-                {t.edit}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Combo */}
-        <div className="kpi-cell">
-          <div className={`kpi-inner ${telemetry.comboRunning ? 'is-selected' : ''}`}>
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-2)]">
-                <span className="icon-tile"><ListOrdered size={14} strokeWidth={1.4} /></span>
-                {t.kpiCombo}
-              </span>
-              <StatusChip
-                kind={telemetry.comboRunning ? 'run' : 'off'}
-                label={
-                  telemetry.comboRunning
-                    ? `${telemetry.comboStepIndex + 1}/${telemetry.comboStepCount}`
-                    : t.statusOff
-                }
-              />
-            </div>
-            <div className="flex items-baseline justify-between gap-2 min-w-0">
-              <span className="truncate text-[18px] font-semibold tracking-[-.02em] text-[var(--ink)]">
-                {activeCombo?.name || '—'}
-              </span>
-              <span className="font-mono text-[12px] text-[var(--muted)] shrink-0">
-                {formatKeyLabel(config.hotkeys.combo)}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                disabled={!connected || telemetry.paused || !activeCombo?.steps.length || telemetry.comboRunning}
-                onClick={() => onAction('run_combo')}
-                className="btn-primary flex-1 rounded-lg px-2.5 py-1.5 text-[12px] inline-flex items-center justify-center gap-1.5"
-              >
-                <Play size={13} strokeWidth={1.5} /> {t.run}
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigate('combo')}
-                className="btn-quiet rounded-lg px-2 py-1.5 text-[12px]"
-              >
-                {t.edit}
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Duration */}
-        <div className="kpi-cell">
-          <div className="kpi-inner">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-2 text-[13px] text-[var(--ink-2)]">
-                <span className="icon-tile"><Clock size={14} strokeWidth={1.4} /></span>
-                {t.kpiDuration}
-              </span>
-              {activeCombo?.overrideAll && (
-                <span className="chip chip-accent">{t.overrideTag}</span>
-              )}
-            </div>
-            <div className="flex items-baseline justify-between gap-2" title={formatMsExact(totalMs)}>
-              <span className="tnum text-[26px] font-semibold tracking-[-.03em] text-[var(--ink)]">
-                {formatDurationCompact(totalMs)}
-              </span>
-              <span className="tnum text-[12px] text-[var(--muted)]">
-                {activeCombo ? t.stepsUnit(activeCombo.steps.length) : '—'}
-              </span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-[12px] text-[var(--muted)] tnum min-h-[30px]">
-              <span>
-                {activeCombo?.overrideAll && totalMs !== savedMs
-                  ? t.vsSaved(savedMs)
-                  : activeCombo
-                  ? formatMsExact(totalMs)
-                  : '—'}
-              </span>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Main view: scrubbable timeline */}
-      {activeCombo && (
-        <TimelineBar
-          profile={activeCombo}
-          running={telemetry.comboRunning && telemetry.activeComboId === activeCombo.id}
-          activeStepIndex={telemetry.comboStepIndex}
-          title={t.timelineTitle}
-          emptyLabel={t.noSteps}
-          savedLabel={t.vsSaved(savedMs)}
-          action={
-            <button
-              type="button"
-              onClick={() => onNavigate('combo')}
-              className="btn-soft rounded-lg px-3 py-1.5 text-[12px]"
-            >
-              {t.edit}
+    <>
+      <section className="panel divide-y divide-[var(--line)]">
+        {rows.map(({id, icon: Icon, label, key, detail, enabled, kind, status, action}) => (
+          <div className="macro" key={id}>
+            <button className="macro-name" onClick={() => onNavigate(id)}>
+              <Icon size={18}/>{label}<ChevronRight size={14}/>
             </button>
-          }
+            <span className="truncate text-[var(--muted)]">{detail}</span>
+            <kbd>{formatKeyLabel(key)}</kbd>
+            <StatusChip kind={kind} label={enabled ? status : t.off} />
+            <button className={id === 'combo' ? 'btn-primary' : 'btn-soft'}
+              disabled={!connected || telemetry.paused || !enabled || (id === 'combo' && (comboRunning || recording))}
+              onClick={() => onAction(action)}>
+              {id === 'combo' ? <Play size={14}/> : <Power size={14}/>}
+              {id === 'combo' ? t.run : kind === 'off' ? t.start : t.stopLabel}
+            </button>
+          </div>
+        ))}
+      </section>
+      {activeCombo && (
+        <TimelineBar profile={activeCombo} lang={lang}
+          running={comboRunning && telemetry.activeComboId === activeCombo.id}
+          activeStepIndex={telemetry.comboStepIndex}
+          action={<button className="btn-soft" onClick={() => onNavigate('combo')}>{t.edit}<ChevronRight size={14}/></button>}
         />
       )}
-
-      {/* Compact Hotkey Strip */}
-      <section className="panel px-5 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          {[
-            { label: t.hkLock, key: config.hotkeys.lockRmb },
-            { label: t.hkSpam, key: config.hotkeys.spamKey },
-            { label: t.hkCombo, key: config.hotkeys.combo },
-            { label: t.hkRecord, key: config.hotkeys.recordCombo },
-            { label: t.hkStop, key: config.hotkeys.emergencyStop },
-          ].map((item, i) => (
-            <div key={i} className="inline-flex items-center gap-2 text-[13px]">
-              <span className="text-[var(--muted)]">{item.label}</span>
-              <kbd className="rounded-md border border-[var(--line-strong)] bg-[var(--soft)] px-2 py-0.5 font-mono text-[12px] font-medium text-[var(--ink)]">
-                {formatKeyLabel(item.key)}
-              </kbd>
-            </div>
-          ))}
-        </div>
-
-        <button
-          type="button"
-          disabled={!connected}
-          onClick={() => onAction('emergency_stop')}
-          className="btn-danger-soft rounded-lg px-3 py-1.5 text-[12px] inline-flex items-center gap-1.5"
-        >
-          <ShieldAlert size={13} strokeWidth={1.5} /> {t.stopLabel}
-        </button>
-      </section>
-    </div>
+    </>
   );
 }

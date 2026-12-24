@@ -5,8 +5,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        mono: ['Consolas', 'ui-monospace', 'monospace'],
-        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+        sans: ['Roboto', 'Segoe UI', 'system-ui', 'sans-serif'],
       },
     },
   },

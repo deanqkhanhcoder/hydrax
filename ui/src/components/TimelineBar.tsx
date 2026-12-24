@@ -1,171 +1,105 @@
-import { useState } from 'react';
-import type { ComboProfile } from '../types';
-import {
-  computeComboTotalMs,
-  formatDurationCompact,
-  formatMsExact,
-  stepEffectiveMs,
-  stepLabel,
-} from '../keys';
+import { useEffect, useRef, useState } from 'react';
+import type { ComboProfile, Lang } from '../types';
+import { getDict } from '../i18n';
+import { computeComboTotalMs, formatDurationCompact, formatMsExact, stepEffectiveMs, stepLabel } from '../keys';
 
 interface TimelineBarProps {
   profile: ComboProfile;
+  lang: Lang;
   running: boolean;
   activeStepIndex: number;
-  title: string;
-  emptyLabel: string;
-  savedLabel?: string;
-  action?: React.ReactNode;
+  selected?: number;
+  onSelect?: (index: number) => void;
+  onMove?: (from: number, to: number) => void;
+  action: React.ReactNode;
 }
 
 export function TimelineBar({
-  profile,
-  running,
-  activeStepIndex,
-  title,
-  emptyLabel,
-  savedLabel,
-  action,
+  profile, lang, running, activeStepIndex, selected, onSelect, onMove, action,
 }: TimelineBarProps) {
-  const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-  const totalMs = computeComboTotalMs(profile);
-  const savedMs = computeComboTotalMs(profile, true);
-  const n = profile.steps.length;
+  const t = getDict(lang);
+  const [drag, setDrag] = useState<number | null>(null);
+  const [over, setOver] = useState<number | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const total = computeComboTotalMs(profile);
+  const current = running ? activeStepIndex : selected;
+  useEffect(() => {
+    if (current !== undefined) {
+      const row = track.current;
+      const clip = row?.children[current];
+      if (!row || !clip) return;
+      const bounds = row.getBoundingClientRect();
+      const { left, right } = clip.getBoundingClientRect();
+      if (left < bounds.left) row.scrollLeft += left - bounds.left;
+      if (right > bounds.right) row.scrollLeft += right - bounds.right;
+    }
+  }, [current]);
 
-  const focusedIdx = hoverIdx ?? (running && activeStepIndex >= 0 ? activeStepIndex : null);
-  const focusedStep = focusedIdx !== null ? profile.steps[focusedIdx] : null;
-  const focusedTiming =
-    focusedIdx !== null && focusedStep
-      ? stepEffectiveMs(profile, focusedStep, focusedIdx)
-      : null;
+  const endDrag = () => {
+    setDrag(null);
+    setOver(null);
+  };
 
-  const headlineLabel = focusedStep && focusedIdx !== null
-    ? `#${focusedIdx + 1} · ${stepLabel(focusedStep)}`
-    : title;
-
-  const headlineValue = focusedTiming
-    ? focusedStep?.type === 'wait'
-      ? `Wait ${formatMsExact(focusedTiming.delay)}`
-      : `${formatMsExact(focusedTiming.hold)}${focusedTiming.delay > 0 ? ` + ${formatMsExact(focusedTiming.delay)}` : ''}`
-    : formatDurationCompact(totalMs);
-
-  const headlineSub = focusedTiming
-    ? formatMsExact(focusedTiming.total)
-    : profile.overrideAll && totalMs !== savedMs && savedLabel
-    ? `${formatMsExact(totalMs)} · ${savedLabel}`
-    : formatMsExact(totalMs);
-
+  let elapsed = 0;
   return (
-    <section
-      className="panel p-5 space-y-4"
-      aria-label={`${title}: ${n} steps, ${formatMsExact(totalMs)}`}
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div aria-live="polite" className="min-w-0">
-          <div className="text-[13px] font-normal text-[var(--muted)]">{headlineLabel}</div>
-          <div className="flex items-baseline gap-2.5">
-            <span className="tnum text-[26px] font-semibold tracking-[-.03em] text-[var(--ink)] leading-tight">
-              {headlineValue}
-            </span>
-            <span className="tnum text-[12px] text-[var(--muted)]">{headlineSub}</span>
+    <section className="panel timeline">
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 mr-auto">
+          <h2 className="truncate font-semibold">{preview ?? profile.name}</h2>
+          <div className="text-xs text-[var(--muted)] mt-1" title={formatMsExact(total)}>
+            {t.stepsUnit(profile.steps.length)} · {formatDurationCompact(total)}
+            {profile.overrideAll && ` · ${t.vsSaved(computeComboTotalMs(profile, true))}`}
           </div>
         </div>
         {action}
       </div>
-
-      {n === 0 ? (
-        <div className="rounded-xl border border-dashed border-[var(--line-strong)] px-4 py-6 text-center text-[13px] text-[var(--muted)]">
-          {emptyLabel}
-        </div>
-      ) : (
-        <div
-          className="space-y-2.5"
-          onPointerLeave={() => setHoverIdx(null)}
-        >
-          {/* Proportional bar with interactive hover scrub */}
-          <div className="flex h-11 w-full min-w-0 items-stretch gap-1 overflow-hidden rounded-xl bg-[var(--soft)] p-1.5">
-            {profile.steps.map((step, i) => {
-              const eff = stepEffectiveMs(profile, step, i);
-              const isWait = step.type === 'wait';
-              const isLit = focusedIdx === i;
-              const isDim = focusedIdx !== null && focusedIdx !== i;
-              const holdWeight = isWait ? 0 : Math.max(eff.hold, 42);
-              const delayWeight = eff.delay > 0 ? Math.max(eff.delay, 18) : 0;
-
-              const holdClass = isLit
-                ? 'tl-lit'
-                : isDim
-                ? 'tl-dim'
-                : step.type === 'lmb' || step.type === 'rmb'
-                ? 'tl-mouse'
-                : 'tl-key';
-
-              return (
-                <div
-                  key={i}
-                  className="contents"
-                  onPointerEnter={() => setHoverIdx(i)}
-                >
-                  {!isWait && (
-                    <button
-                      type="button"
-                      onFocus={() => setHoverIdx(i)}
-                      onBlur={() => setHoverIdx(null)}
-                      aria-label={`#${i + 1} ${stepLabel(step)}, hold ${eff.hold} ms, delay ${eff.delay} ms`}
-                      style={{ flexGrow: holdWeight, flexBasis: 0 }}
-                      className={`flex min-w-0 items-center justify-center rounded-lg px-0.5 sm:px-1 font-mono text-[10px] sm:text-[11px] font-medium transition-colors duration-150 ${holdClass}`}
-                    >
-                      <span className="truncate">{stepLabel(step)}</span>
-                    </button>
-                  )}
-                  {delayWeight > 0 && (
-                    <button
-                      type="button"
-                      onFocus={() => setHoverIdx(i)}
-                      onBlur={() => setHoverIdx(null)}
-                      aria-label={isWait ? `#${i + 1} Wait ${eff.delay} ms` : `Delay ${eff.delay} ms`}
-                      style={{ flexGrow: delayWeight, flexBasis: 0 }}
-                      className={`flex min-w-0 items-center justify-center rounded-md font-mono text-[10px] tnum transition-colors duration-150 ${
-                        isLit && isWait ? 'tl-gap-lit' : isLit ? 'tl-gap-lit' : 'tl-gap'
-                      }`}
-                    >
-                      {eff.delay >= 200 ? <span className="hidden sm:inline truncate">{eff.delay}</span> : null}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-
-          {/* Compact sequence index chips */}
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[12px] font-mono tnum">
-            {profile.steps.map((step, i) => {
-              const eff = stepEffectiveMs(profile, step, i);
-              const isLit = focusedIdx === i;
-              return (
-                <span key={i} className="inline-flex items-center gap-1">
-                  <button
-                    type="button"
-                    onPointerEnter={() => setHoverIdx(i)}
-                    onFocus={() => setHoverIdx(i)}
-                    onBlur={() => setHoverIdx(null)}
-                    className={`seq-chip rounded-md px-1.5 py-0.5 transition-colors duration-150 ${
-                      isLit ? 'is-lit' : ''
-                    }`}
-                  >
-                    {stepLabel(step)}
-                  </button>
-                  {i + 1 < n && (
-                    <span className="text-[11px] text-[var(--muted)]">
-                      {eff.delay > 0 ? `${eff.delay}` : '·'}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      )}
+      <div ref={track} className="track">
+        {profile.steps.length === 0 && <span className="m-auto text-[var(--muted)]">{t.noSteps}</span>}
+        {profile.steps.map((step, i) => {
+          const ms = stepEffectiveMs(profile, step, i);
+          const start = elapsed;
+          elapsed += ms.total;
+          const label = step.type === 'wait' ? t.typeWait : stepLabel(step);
+          const tip = t.stepTip(i + 1, label, ms.hold, ms.delay);
+          return (
+            <button key={i} type="button" title={tip} aria-label={tip}
+              className="clip" style={{ flexGrow: ms.total || 1 }}
+              aria-pressed={selected === undefined ? undefined : selected === i}
+              data-running={running && current === i}
+              data-dragging={drag === i} data-over={over === i && drag !== i}
+              draggable={!!onMove}
+              onClick={() => onSelect?.(i)}
+              onFocus={() => !onSelect && setPreview(tip)}
+              onBlur={() => setPreview(null)}
+              onMouseEnter={() => !onSelect && setPreview(tip)}
+              onMouseLeave={() => setPreview(null)}
+              onDragStart={e => {
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(i));
+                setDrag(i);
+              }}
+              onDragOver={e => {
+                if (drag === null) return;
+                e.preventDefault();
+                setOver(i);
+              }}
+              onDrop={e => {
+                e.preventDefault();
+                if (drag !== null) onMove?.(drag, i);
+                endDrag();
+              }}
+              onDragEnd={endDrag}>
+              <small>{start / 1000}s</small>
+              <span className="clip-body">
+                <strong className="truncate">{label}</strong>
+                <span>{ms.total} ms</span>
+                <i style={{width: `${ms.total ? ms.hold / ms.total * 100 : 0}%`}} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
     </section>
   );
 }

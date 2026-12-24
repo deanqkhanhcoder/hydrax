@@ -1,5 +1,4 @@
-import { Moon, Sun } from 'lucide-react';
-import type { HydraxConfig, Lang, Theme } from '../types';
+import type { HydraxConfig, Lang } from '../types';
 import { getDict } from '../i18n';
 import { InfoTip, KeyCaptureButton, ToggleSwitch } from './Controls';
 
@@ -73,32 +72,6 @@ export function SettingsPage({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
-          <span className="font-medium text-[var(--ink)]">{t.themeLabel}</span>
-          <div className="inline-flex rounded-lg bg-[var(--soft)] p-0.5">
-            {([
-              { id: 'light', label: t.themeLight, icon: Sun },
-              { id: 'dark', label: t.themeDark, icon: Moon },
-            ] as const).map((opt) => {
-              const Icon = opt.icon;
-              const selected = config.theme === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onUpdate({ ...config, theme: opt.id as Theme })}
-                  className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 text-[13px] font-medium transition-colors ${
-                    selected ? 'bg-[var(--card)] text-[var(--ink)] shadow-sm' : 'text-[var(--muted)] hover:text-[var(--ink)]'
-                  }`}
-                >
-                  <Icon size={14} strokeWidth={1.5} /> {opt.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5">
           <span className="font-medium text-[var(--ink)]">{t.langLabel}</span>
           <div className="inline-flex rounded-lg bg-[var(--soft)] p-0.5">
             {([
@@ -110,6 +83,7 @@ export function SettingsPage({
                 <button
                   key={opt.id}
                   type="button"
+                  disabled={!connected}
                   aria-pressed={selected}
                   onClick={() => onUpdate({ ...config, lang: opt.id as Lang })}
                   className={`rounded-md px-3 py-1 text-[13px] font-medium transition-colors ${
@@ -128,18 +102,18 @@ export function SettingsPage({
       <section className="panel divide-y divide-[var(--line)]">
         <div className="flex items-center justify-between gap-2 px-5 py-3 text-[13px]">
           <span className="text-[var(--muted)]">{t.versionLabel}</span>
-          <span className="font-mono font-medium text-[var(--ink)]">Hydrax v1.0.0</span>
+          <span className="font-medium text-[var(--ink)]">Hydrax v1.0.0</span>
         </div>
         <div className="flex items-center justify-between gap-2 px-5 py-3 text-[13px]">
           <span className="text-[var(--muted)]">{t.ipcLabel}</span>
-          <span className="font-mono font-medium text-[var(--ink)] tnum">127.0.0.1:47750</span>
+          <span className="font-medium text-[var(--ink)] tnum">127.0.0.1:47750</span>
         </div>
         <div className="flex items-center justify-between gap-2 px-5 py-3 text-[13px]">
           <span className="flex items-center gap-1.5 text-[var(--muted)]">
             {t.configFileLabel}
             <InfoTip text={t.trayTip} />
           </span>
-          <span className="font-mono font-medium text-[var(--ink)] truncate max-w-[65%]">
+          <span className="font-medium text-[var(--ink)] truncate max-w-[65%]">
             {config.configPath || 'hydrax.ini'}
           </span>
         </div>

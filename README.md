@@ -1,43 +1,52 @@
 # Hydrax
 
-Macro Roblox Blox Fruits cho Windows 10/11 (x64).
+Hydrax runs mouse and keyboard macros for Blox Fruits on Roblox. It works on 64-bit Windows 10 and 11. The C++20 app and its React dashboard ship in a single `hydrax.exe`. You don't need to install a separate runtime.
 
-App chạy nền dưới dạng một file `hydrax.exe` (C++20 + giao diện React nhúng sẵn), không cần cài thêm runtime. Mọi cấu hình lưu tự động vào `hydrax.ini` nằm cạnh file `.exe`.
+## Get started
 
-## Tính năng
+1. Download `hydrax.exe` from [Releases](https://github.com/deanqkhanhcoder/hydrax/releases/latest) and put it in its own folder.
+2. Run `hydrax.exe`. If Roblox runs as administrator, run Hydrax as administrator too.
+3. Click the Hydrax icon in the system tray to open the dashboard. Right-click it to pause, stop all macros, or quit.
+4. Open Roblox and try a hotkey. To test in another app, turn on **Allow macros outside Roblox** in Settings. Turn it off when you're done.
 
-- **Lock Mouse (`F1`):** Giống `roblox_macro.ahk`. Bấm `F1` vào trạng thái `WAIT`, giữ rồi thả chuột phải (RMB) một lần để `LOCK`. Có tùy chọn khóa ngay khi bấm phím.
-- **Spam Key (`MB4`):** Mặc định spam phím `r` (`5ms` giữ / `5ms` nghỉ, chế độ `Toggle`). Chỉnh được phím kích hoạt, phím spam, thời gian giữ/nghỉ và chế độ `Toggle` / `Hold`.
-- **Combo Builder (`MB5`, one-shot):**
-  - Tạo, đổi tên, nhân bản và xóa nhiều profile combo.
-  - Profile mặc định giữ nguyên chuỗi từ `roblox_macro.ahk`: `3 → x (500) → z → 1 (300) → c (500) → x (500) → z` (`hold 50ms`).
-  - Profile mới mặc định `hold 50ms`, `delay 100ms`. Có nút áp dụng cho toàn bộ bước và công tắc ghi đè toàn khối (vẫn giữ nguyên số riêng của từng bước).
-  - Bắt phím trực tiếp qua low-level hook, nhập tay, kéo thả đổi thứ tự, chọn loại bước (`Key`, `LMB`, `RMB`, `Wait`), ghi combo toàn cục (`F9` hoặc `Esc`), và timeline tương tác.
-- **An toàn khi chơi:** Chỉ hoạt động khi cửa sổ `RobloxPlayerBeta.exe` hoặc `Windows10Universal.exe` đang focus (có tùy chọn bật mọi cửa sổ trong Settings để thử ngoài game). Tự nhả phím đang giữ khi `Alt+Tab`, bấm `Win`, rời Roblox hoặc bấm phím dừng khẩn cấp (`F10`).
-- **Giao diện cục bộ:** Mở tại `http://127.0.0.1:47750` qua khay hệ thống, dùng token theo phiên, hỗ trợ sáng/tối và Tiếng Việt / English.
+The dashboard runs locally at `http://127.0.0.1:47750`. Open it from the tray so your browser gets the current session token. New installations use English. You can switch to Vietnamese in Settings.
 
-## Cách dùng
+Hydrax saves your settings and combos automatically in `hydrax.ini` next to the executable.
 
-1. Tải `hydrax.exe` từ trang [Releases](https://github.com/deanqkhanhcoder/hydrax/releases/latest) và đặt vào một thư mục riêng.
-2. Chạy `hydrax.exe` (chạy quyền Administrator nếu Roblox chạy ở quyền cao hơn).
-3. Bấm chuột trái icon giọt nước ở khay hệ thống để mở giao diện. Bấm chuột phải để tạm dừng, dừng khẩn cấp hoặc thoát.
-4. Để thử nhanh ngoài game, vào **Cài đặt** và bật tạm **Mọi cửa sổ**. Tắt lại trước khi chơi Roblox.
+## Default hotkeys
 
-### Phím tắt mặc định
-
-| Phím | Chức năng |
+| Hotkey | Action |
 | --- | --- |
-| `F1` | Bật/tắt Lock RMB |
-| `MB4` | Bật/tắt Spam `r` |
-| `MB5` | Chạy combo đang chọn |
-| `F9` | Bắt đầu / dừng ghi combo |
-| `F10` | Dừng khẩn cấp và nhả mọi phím |
+| `F1` | Start or release mouse lock |
+| `MB4` | Start or stop repeating `r` |
+| `MB5` | Run the selected combo once |
+| `F9` | Start or stop recording a combo |
+| `F10` | Stop all macros and release held keys and mouse buttons |
 
-Mọi phím tắt đều đổi lại được trong giao diện và lưu trong `hydrax.ini`.
+You can change each hotkey in Settings.
 
-## Build từ source
+By default, macros run only while Roblox (`RobloxPlayerBeta.exe` or `Windows10Universal.exe`) has focus. Hydrax releases held inputs when you switch away from Roblox, press `Alt+Tab` or the Windows key, or use the emergency stop.
 
-Cần: Windows 10/11 x64, MinGW-w64 (`g++`, `windres`, `mingw32-make`), Node.js 20+, Python 3.8+.
+## Mouse lock and key repeat
+
+Press `F1`, then hold and release the right mouse button. Hydrax keeps the button down until you press `F1` again. This matches `roblox_macro.ahk`. Turn on **Lock immediately** to skip the mouse click.
+
+Key repeat holds `r` for 5 ms and waits 5 ms between presses by default. You can change both timings, the trigger, and the repeated key. In **Toggle** mode, press the trigger once to start and again to stop. In **Hold** mode, keep the trigger pressed.
+
+## Combo builder
+
+Select a combo to edit it. You can create, rename, duplicate, or delete combos. The default sequence comes from `roblox_macro.ahk` and holds each key for 50 ms. Numbers in parentheses show the delay after each key in milliseconds.
+
+`3 → x (500) → z → 1 (300) → c (500) → x (500) → z`
+
+- Drag a step along the timeline to move it, or select it and use the arrow buttons.
+- Choose `Key`, `LMB`, `RMB`, or `Wait`. For a key, type its name or click **Set key** and press it.
+- New combos default to a 50 ms hold and a 100 ms delay. **Apply to all** replaces individual timings. **Use defaults** temporarily overrides them. Turn it off to restore the saved values.
+- Press `F9` to record keys and mouse clicks across windows. Press `F9` again or `Esc` to finish. Recording replaces the selected combo's steps.
+
+## Build from source
+
+Use 64-bit Windows 10 or 11 with MinGW-w64 (`g++`, `windres`, `mingw32-make`), Node.js 20+, and Python 3.8+. Run these commands from the repository root.
 
 ```powershell
 npm --prefix ui install
@@ -45,8 +54,8 @@ npm --prefix ui run build
 mingw32-make embed test release
 ```
 
-File build xong nằm ở `hydrax.exe` và `dist/hydrax.exe`.
+The build writes `hydrax.exe` and `dist/hydrax.exe`.
 
-## Ghi chú bảo mật
+## Windows security warnings
 
-Bản release Windows hiện chưa ký số (code signing), nên Windows SmartScreen hoặc một số trình diệt virus có thể cảnh báo khi chạy lần đầu. Bạn có thể tự đối chiếu SHA-256 ở trang Release hoặc build lại từ source trong repo này.
+Windows releases are unsigned. SmartScreen or antivirus software may warn you the first time you run Hydrax. You can compare the file's SHA-256 checksum with the one on the release page or build from source.

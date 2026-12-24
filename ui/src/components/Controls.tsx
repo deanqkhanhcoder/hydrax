@@ -30,18 +30,27 @@ export function StatusChip({ kind, label }: { kind: StatusKind; label: string })
 }
 
 export function InfoTip({ text }: { text: string }) {
+  const positionTip = (button: HTMLButtonElement) => {
+    const center = button.getBoundingClientRect().left + button.offsetWidth / 2;
+    const left = Math.max(128, Math.min(window.innerWidth - 128, center));
+    button.parentElement?.style.setProperty('--shift', `${left - center}px`);
+  };
+
   return (
     <span className="group relative inline-flex items-center">
       <button
         type="button"
         aria-label={text}
+        onMouseEnter={e => positionTip(e.currentTarget)}
+        onFocus={e => positionTip(e.currentTarget)}
         className="inline-flex h-5 w-5 items-center justify-center rounded-full text-[var(--muted)] hover:bg-[var(--soft)] hover:text-[var(--ink)]"
       >
         <Info size={13} strokeWidth={1.5} />
       </button>
       <span
         role="tooltip"
-        className="tip-card pointer-events-none invisible absolute bottom-full left-1/2 z-40 mb-2 w-60 -translate-x-1/2 px-3 py-2 text-xs font-normal leading-relaxed opacity-0 transition-opacity duration-100 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100"
+        style={{ marginLeft: 'var(--shift, 0px)' }}
+        className="tip-card pointer-events-none hidden absolute bottom-full left-1/2 z-40 mb-2 w-60 -translate-x-1/2 px-3 py-2 text-xs font-normal leading-relaxed opacity-0 transition-opacity duration-100 group-hover:block group-hover:opacity-100 group-focus-within:block group-focus-within:opacity-100"
       >
         {text}
       </span>
@@ -90,7 +99,7 @@ export function KeyCaptureButton({
         }`}
       >
         <Keyboard size={14} strokeWidth={1.4} className={capturing ? 'text-[var(--accent)]' : 'text-[var(--muted)]'} />
-        <span className="font-mono tnum">{capturing ? pressPrompt : formatKeyLabel(value)}</span>
+        <span className="tnum">{capturing ? pressPrompt : formatKeyLabel(value)}</span>
       </button>
       {allowClear && value && !capturing && (
         <button

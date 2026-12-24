@@ -318,7 +318,7 @@ HydraxConfig MakeDefaultConfig() {
     HydraxConfig cfg;
     cfg.allowAnyWindow = false;
     cfg.theme = "light";
-    cfg.lang = "vi";
+    cfg.lang = "en";
     cfg.activeComboId = "default-blox";
 
     cfg.hotkeys.lockRmb = "F1";
@@ -342,7 +342,7 @@ HydraxConfig MakeDefaultConfig() {
     // gaps:  [0, 500, 0, 300, 500, 500]
     ComboProfile blox;
     blox.id = "default-blox";
-    blox.name = "Blox Fruit (M\xe1\xba\xb7" "c \xc4\x91\xe1\xbb\x8b" "nh)"; // "Blox Fruit (Mặc định)"
+    blox.name = "Blox Fruits";
     blox.defaultDelayMs = 100;
     blox.defaultHoldMs = 50;
     blox.overrideAll = false;
@@ -361,7 +361,7 @@ HydraxConfig MakeDefaultConfig() {
 
 void NormalizeConfig(HydraxConfig& cfg) {
     if (cfg.theme != "dark" && cfg.theme != "light") cfg.theme = "light";
-    if (cfg.lang != "en" && cfg.lang != "vi") cfg.lang = "vi";
+    if (cfg.lang != "en" && cfg.lang != "vi") cfg.lang = "en";
 
     auto fixHotkey = [](std::string& key, const char* fallback) {
         if (key.empty()) return; // allow intentionally unbound hotkey
