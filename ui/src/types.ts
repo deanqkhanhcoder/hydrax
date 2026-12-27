@@ -57,6 +57,7 @@ export interface HydraxConfig {
 export interface LiveTelemetry {
   paused: boolean;
   targetActive: boolean;
+  robloxRunning: boolean;
   targetName: string;
   allowAnyWindow: boolean;
   lockState: LockState;
@@ -76,6 +77,7 @@ export interface LiveTelemetry {
 export const DEFAULT_TELEMETRY: LiveTelemetry = {
   paused: false,
   targetActive: false,
+  robloxRunning: false,
   targetName: '',
   allowAnyWindow: false,
   lockState: 'off',

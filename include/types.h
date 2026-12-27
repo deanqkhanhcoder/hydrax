@@ -82,6 +82,7 @@ struct HydraxConfig {
 struct LiveTelemetry {
     bool paused = false;
     bool targetActive = false;
+    bool robloxRunning = false;
     std::string targetName;
     bool allowAnyWindow = false;
     LockState lockState = LockState::Off;

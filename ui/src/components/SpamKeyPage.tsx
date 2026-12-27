@@ -165,6 +165,25 @@ export function SpamKeyPage({
             })}
           </div>
         </div>
+
+        {/* Overlay legend */}
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-[12px]">
+          <span className="font-medium text-[var(--ink-2)]">{t.spamOverlayLabel}</span>
+          <div className="flex flex-wrap items-center gap-3 text-[var(--muted)] font-medium">
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2.5 w-2.5 rounded-full bg-[#ef4444] ring-1 ring-[#0f1219]/40" />
+              {t.spamOverlayRed}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2.5 w-2.5 rounded-full bg-[#facc15] ring-1 ring-[#0f1219]/40" />
+              {t.spamOverlayYellow}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <i className="inline-block h-2.5 w-2.5 rounded-full bg-[#22c55e] ring-1 ring-[#0f1219]/40" />
+              {t.spamOverlayGreen}
+            </span>
+          </div>
+        </div>
       </section>
     </div>
   );

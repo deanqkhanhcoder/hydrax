@@ -405,6 +405,7 @@ std::string TelemetryToJson(const LiveTelemetry& t) {
     out += "{";
     out += "\"paused\":" + std::string(t.paused ? "true" : "false");
     out += ",\"targetActive\":" + std::string(t.targetActive ? "true" : "false");
+    out += ",\"robloxRunning\":" + std::string(t.robloxRunning ? "true" : "false");
     out += ",\"targetName\":\"" + security::JsonEscape(t.targetName) + "\"";
     out += ",\"allowAnyWindow\":" + std::string(t.allowAnyWindow ? "true" : "false");
     out += ",\"lockState\":\"" + std::string(LockStateToString(t.lockState)) + "\"";

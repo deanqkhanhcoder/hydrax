@@ -13,6 +13,8 @@ export const translations = {
     stopLabel: 'Dừng',
     robloxFocused: 'Roblox',
     robloxWaiting: 'Chờ Roblox',
+    robloxFocusedTip: 'Roblox đang mở và đang được focus — macro sẵn sàng chạy.',
+    robloxRunningBgTip: 'Roblox đang chạy nền — vào game để macro gửi phím.',
     testMode: 'Mọi cửa sổ',
     testModeTip: 'Đang cho phép macro chạy ngoài Roblox để thử phím.',
     offlineBanner: 'Mở lại Hydrax từ khay hệ thống để kết nối.',
@@ -47,6 +49,16 @@ export const translations = {
     cpsTip: (d: number, u: number, v: string) => `1000 ÷ (${d} + ${u}) ms = ${v} lần/giây`,
     stepTip: (i: number, label: string, hold: number, delay: number) =>
       `#${i} ${label} · giữ ${hold} ms · nghỉ ${delay} ms`,
+    delayTip: (i: number, delay: number) => `Nghỉ sau bước #${i} · ${delay} ms`,
+    zoomIn: 'Phóng to',
+    zoomOut: 'Thu nhỏ',
+    zoomFit: 'Vừa khung',
+    trackAction: 'Phím',
+    trackDelay: 'Nghỉ',
+    sectionProfiles: 'Danh sách combo',
+    sectionTimeline: 'Timeline',
+    sectionInspector: 'Chỉnh bước đang chọn',
+    sectionDefaults: 'Mặc định thời gian',
 
     // Lock Mouse
     lockEnable: 'Cho phép khóa chuột',
@@ -68,6 +80,10 @@ export const translations = {
     spamModeHold: 'Nhấn giữ',
     spamModeHoldTip: 'Giữ phím kích hoạt để lặp.',
     spamRate: 'Tốc độ',
+    spamOverlayLabel: 'Chấm báo góc trái màn hình',
+    spamOverlayRed: 'Chưa focus Roblox',
+    spamOverlayYellow: 'Đang focus, chưa bật',
+    spamOverlayGreen: 'Đang lặp phím',
 
     // Combo
     newProfile: 'Tạo combo',
@@ -128,6 +144,8 @@ export const translations = {
     stopLabel: 'Stop',
     robloxFocused: 'Roblox',
     robloxWaiting: 'Waiting for Roblox',
+    robloxFocusedTip: 'Roblox is running and focused — macros are ready.',
+    robloxRunningBgTip: 'Roblox is running in the background — focus it to run macros.',
     testMode: 'Any window',
     testModeTip: 'Allows macros outside Roblox for testing.',
     offlineBanner: 'Open Hydrax from the system tray to reconnect.',
@@ -160,6 +178,16 @@ export const translations = {
     cpsTip: (d: number, u: number, v: string) => `1000 ÷ (${d} + ${u}) ms = ${v} /s`,
     stepTip: (i: number, label: string, hold: number, delay: number) =>
       `#${i} ${label} · hold ${hold} ms · delay ${delay} ms`,
+    delayTip: (i: number, delay: number) => `Delay after step #${i} · ${delay} ms`,
+    zoomIn: 'Zoom in',
+    zoomOut: 'Zoom out',
+    zoomFit: 'Fit',
+    trackAction: 'Key',
+    trackDelay: 'Gap',
+    sectionProfiles: 'Combos',
+    sectionTimeline: 'Timeline',
+    sectionInspector: 'Selected step',
+    sectionDefaults: 'Default timing',
 
     lockEnable: 'Enable mouse lock',
     lockEnableTip: 'Alt+Tab or the Windows key releases the right mouse button.',
@@ -179,6 +207,10 @@ export const translations = {
     spamModeHold: 'Hold',
     spamModeHoldTip: 'Keep the trigger pressed to repeat the key.',
     spamRate: 'Rate',
+    spamOverlayLabel: 'Top-left status dot',
+    spamOverlayRed: 'Roblox not focused',
+    spamOverlayYellow: 'Focused, idle',
+    spamOverlayGreen: 'Repeating active',
 
     newProfile: 'New combo',
     duplicateProfile: 'Duplicate combo',

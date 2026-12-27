@@ -16,7 +16,8 @@ LDFLAGS  := -static -mwindows -municode -s \
 LIBS     := -luser32 -lwinmm -lws2_32 -lshell32 -lbcrypt -ladvapi32 -lgdi32
 
 CORE_SRC := src/types.cpp src/config_store.cpp src/input_sender.cpp \
-            src/macro_engine.cpp src/ipc_server.cpp src/system_tray.cpp src/main.cpp
+            src/macro_engine.cpp src/ipc_server.cpp src/system_tray.cpp \
+            src/spam_overlay.cpp src/main.cpp
 CORE_OBJ := $(patsubst src/%.cpp,build/obj/%.o,$(CORE_SRC))
 RES_OBJ  := build/obj/resource.o
 EMB_HDR  := build/generated/embedded_ui.h

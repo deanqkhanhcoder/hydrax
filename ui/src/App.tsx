@@ -282,8 +282,18 @@ export default function App() {
           <strong className="text-[15px] tracking-tight">Hydrax</strong>
           {connected && (config.allowAnyWindow ?
             <span className="chip chip-warn" title={t.testModeTip}><AlertTriangle size={13}/>{t.testMode}</span> :
-            <span className="target" data-active={telemetry.targetActive}>
-              {telemetry.targetActive ? t.robloxFocused : t.robloxWaiting}
+            <span
+              className="target"
+              data-active={telemetry.robloxRunning}
+              title={
+                telemetry.robloxRunning
+                  ? telemetry.targetActive
+                    ? t.robloxFocusedTip
+                    : t.robloxRunningBgTip
+                  : t.robloxWaiting
+              }
+            >
+              {telemetry.robloxRunning ? t.robloxFocused : t.robloxWaiting}
             </span>)}
           <button disabled={!connected} onClick={togglePaused}
             className={telemetry.paused ? 'btn-primary ml-auto' : 'btn-soft ml-auto'}>

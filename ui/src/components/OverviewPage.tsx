@@ -68,10 +68,29 @@ export function OverviewPage({
         ))}
       </section>
       {activeCombo && (
-        <TimelineBar profile={activeCombo} lang={lang}
+        <TimelineBar
+          profile={activeCombo}
+          lang={lang}
+          title={t.sectionTimeline}
           running={comboRunning && telemetry.activeComboId === activeCombo.id}
           activeStepIndex={telemetry.comboStepIndex}
-          action={<button className="btn-soft" onClick={() => onNavigate('combo')}>{t.edit}<ChevronRight size={14}/></button>}
+          action={
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                className="btn-primary"
+                disabled={!connected || telemetry.paused || activeCombo.steps.length === 0 || comboRunning || recording}
+                onClick={() => onAction('run_combo')}
+              >
+                <Play size={14} />
+                {t.run}
+              </button>
+              <button type="button" className="btn-soft" onClick={() => onNavigate('combo')}>
+                {t.edit}
+                <ChevronRight size={14} />
+              </button>
+            </div>
+          }
         />
       )}
     </>

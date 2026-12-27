@@ -6,6 +6,7 @@
 #endif
 #include <windows.h>
 #include <mmsystem.h>
+#include <tlhelp32.h>
 
 #include <algorithm>
 #include <atomic>
@@ -65,6 +66,7 @@ ResolvedHotkeys s_hk;
 
 bool s_paused = false;
 bool s_robloxFocused = false;
+bool s_robloxRunning = false;
 std::string s_focusedExeName;
 
 // Debounce flags for held physical hotkeys (prevent OS auto-repeat).
@@ -184,6 +186,7 @@ LiveTelemetry BuildTelemetryLocked() {
     LiveTelemetry t;
     t.paused = s_paused;
     t.targetActive = IsTargetActiveLocked();
+    t.robloxRunning = s_robloxRunning || s_robloxFocused;
     t.targetName = s_focusedExeName;
     t.allowAnyWindow = s_cfg.allowAnyWindow;
     t.lockState = ComputeLockStateLocked();
@@ -806,6 +809,25 @@ void CheckForeground(std::string& outName, bool& outIsRoblox) {
     }
 }
 
+bool IsRobloxProcessRunning() noexcept {
+    HANDLE snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+    if (snap == INVALID_HANDLE_VALUE) return false;
+    PROCESSENTRY32W pe{};
+    pe.dwSize = sizeof(pe);
+    bool found = false;
+    if (Process32FirstW(snap, &pe)) {
+        do {
+            if (_wcsicmp(pe.szExeFile, L"RobloxPlayerBeta.exe") == 0 ||
+                _wcsicmp(pe.szExeFile, L"Windows10Universal.exe") == 0) {
+                found = true;
+                break;
+            }
+        } while (Process32NextW(snap, &pe));
+    }
+    CloseHandle(snap);
+    return found;
+}
+
 void CALLBACK WinEventProc(HWINEVENTHOOK, DWORD, HWND, LONG, LONG, DWORD, DWORD) {
     SyncForegroundWindow();
 }
@@ -832,8 +854,19 @@ void HookThreadMain() {
 
 void WorkerThreadMain() {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_ABOVE_NORMAL);
+    TimePoint nextProcCheck = SteadyClock::now() + std::chrono::milliseconds(1500);
 
     while (true) {
+        if (SteadyClock::now() >= nextProcCheck) {
+            const bool running = IsRobloxProcessRunning();
+            nextProcCheck = SteadyClock::now() + std::chrono::milliseconds(1500);
+            std::lock_guard<std::mutex> lock(s_mutex);
+            if (running != s_robloxRunning) {
+                s_robloxRunning = running;
+                s_telemetryDirty = true;
+            }
+        }
+
         std::deque<PendingOp> ops;
         OutgoingEvents out;
 
@@ -1012,6 +1045,7 @@ bool Start(const HydraxConfig& initialConfig, Callbacks callbacks) {
     std::string exeName;
     bool isRoblox = false;
     CheckForeground(exeName, isRoblox);
+    const bool procRunning = isRoblox || IsRobloxProcessRunning();
 
     {
         std::lock_guard<std::mutex> lock(s_mutex);
@@ -1021,6 +1055,7 @@ bool Start(const HydraxConfig& initialConfig, Callbacks callbacks) {
         s_callbacks = std::move(callbacks);
         s_paused = false;
         s_robloxFocused = isRoblox;
+        s_robloxRunning = procRunning;
         s_focusedExeName = std::move(exeName);
         s_pendingOps.clear();
         s_telemetryDirty = true;
@@ -1275,6 +1310,7 @@ void SyncForegroundWindow() {
         if (exeName != s_focusedExeName || isRoblox != s_robloxFocused) {
             s_focusedExeName = std::move(exeName);
             s_robloxFocused = isRoblox;
+            if (isRoblox) s_robloxRunning = true;
             if (!IsTargetActiveLocked()) {
                 PauseOnLeaveLocked();
             }

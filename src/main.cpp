@@ -2,6 +2,7 @@
 #include "ipc_server.h"
 #include "macro_engine.h"
 #include "resource.h"
+#include "spam_overlay.h"
 #include "system_tray.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
@@ -77,6 +78,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
     cb.onTelemetry = [](const hydrax::LiveTelemetry& t) {
         hydrax::ipc::BroadcastTelemetry(t);
         hydrax::tray::Update(t);
+        hydrax::spam_overlay::Update(t, hydrax::engine::GetConfig().spam.enabled);
     };
     cb.onCaptureResult = [](const std::string& keyName, bool cancelled) {
         hydrax::ipc::BroadcastCaptureResult(keyName, cancelled);
@@ -99,6 +101,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
 
     hydrax::engine::Start(cfg, std::move(cb));
     hydrax::tray::Init(hwnd, instance);
+    hydrax::spam_overlay::Init(instance);
+    hydrax::spam_overlay::Update(hydrax::engine::GetTelemetry(), cfg.spam.enabled);
     SetTimer(hwnd, kFocusSyncTimerId, 250, nullptr);
 
     MSG msg{};
@@ -107,6 +111,7 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int) {
         DispatchMessageW(&msg);
     }
 
+    hydrax::spam_overlay::Shutdown();
     hydrax::tray::Shutdown();
     hydrax::engine::Stop();
     hydrax::ipc::Stop();
